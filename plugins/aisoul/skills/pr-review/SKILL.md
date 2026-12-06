@@ -61,18 +61,19 @@ In own-branch mode, tell the user to update from the base. Do not merge it yours
 
 ### Review worktree
 
-Gates and the bug hunt run in a worktree of the reviewed commit, never in the checkout this session started in: that one may hold the user's work in progress, and its `HEAD` is usually the base, which gives an empty diff. Each run makes its own, so two runs at once do not share one:
+Gates and the bug hunt run in worktrees of the reviewed commit, never in the checkout this session started in: that one may hold the user's work in progress, and its `HEAD` is usually the base, which gives an empty diff. Each run makes its own, so two runs at once do not share one, and the bug hunt gets a second one at the same commit, so nothing it does mixes with the gates' files and processes:
 
 ```bash
 top="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
 WT="$top/../$(basename "$top")-review-$(date +%Y%m%d-%H%M%S)-$$"
 git worktree add --detach "$WT" <ref>
+git worktree add --detach "$WT-bughunt" <ref>
 ```
 
 - `<ref>` is `origin/<branch>` for a pushed branch (Step 1 fetched it), the commit from `git fetch origin pull/<n>/head` for a GitHub PR number, and the local branch in own-branch mode. Uncommitted changes are not in the worktree: in own-branch mode ask the user to commit them first, or name them under _Not checked_.
-- Set up what the gates need there, the way the project does it (install dependencies).
+- Set up what the gates need in `$WT`, the way the project does it (install dependencies). `$WT-bughunt` needs nothing: the bug hunt only reads.
 - Each shell call starts fresh: write the literal path of `$WT` into every later call that uses it. Load the overlay from the main checkout (in some repos `.claude/` is gitignored and missing from the worktree), then `cd` into the worktree.
-- At the end, remove only the path this run created (`git worktree remove --force <path>`). Another `*-review-*` worktree may belong to a run still going.
+- At the end, remove only the two paths this run created (`git worktree remove --force <path>`). Another `*-review-*` worktree may belong to a run still going.
 - An overlay `Worktree` section replaces this recipe.
 
 ## Step 2: Find
@@ -81,12 +82,19 @@ Findings come from up to three sources, each with its own source name in the led
 
 **Bug hunt** (source _bug hunt_, whoever ran it). By default, Claude Code's built-in `/code-review` with args `<level> <base>`: the level is `xhigh` unless the user or the overlay names another, the base is the overlay's. Its output varies a lot from run to run: the same branch can return 15 findings once and 1 the next time.
 
-Run it as a separate headless session whose working directory is the review worktree. A `/code-review` started from this session, or from a subagent, forks from the directory the session started in, where the branch is not checked out, and sees an empty diff:
+Run it as a separate headless session whose working directory is the bug hunt's worktree. A `/code-review` started from this session, or from a subagent, forks from the directory the session started in, where the branch is not checked out, and sees an empty diff:
 
 ```bash
+MB="$(git -C "$WT" merge-base <base> HEAD)"
 BH="${TMPDIR:-/tmp}/bughunt-$(basename "$WT")"
-(cd "$WT" && claude -p "/code-review <level> <base>" --output-format json --allowedTools "Read,Grep,Glob,Bash(git:*)" > "$BH.json" 2> "$BH.err"; echo "bughunt-exit: $?" > "$BH.exit")
+(cd "$WT-bughunt" && claude -p "/code-review <level> $MB" --output-format json \
+  --allowedTools "Read,Grep,Glob,Bash(git:*)" \
+  --disallowedTools "Edit,Write,NotebookEdit,Bash(pnpm:*),Bash(npm:*),Bash(npx:*),Bash(yarn:*),Bash(bun:*),Bash(node:*),Bash(make:*),Bash(just:*),Bash(pytest:*),Bash(python:*),Bash(python3:*),Bash(go:*),Bash(cargo:*),Bash(bundle:*),Bash(rake:*),Bash(rspec:*),Bash(composer:*),Bash(phpunit:*),Bash(docker:*)" \
+  > "$BH.json" 2> "$BH.err"; echo "bughunt-exit: $?" > "$BH.exit")
 ```
+
+- **The base is a commit, the merge base**, not the base branch's name. Given a branch name, `/code-review` can diff against the base's tip: when the PR is behind the base, or has merged it in, it then reviews the base's own commits. The merge base is where the PR's diff starts, the same range the scripts use (`<base>...HEAD`).
+- **It builds and tests nothing.** `--allowedTools` only adds to what the settings already allow: a project or local settings file that allows `pnpm test *` still lets the headless session run the suite, next to the gates, and spoil their counts. `--disallowedTools` wins over any allow rule. Add the project's own runners when they are not in the list; tests are the gates' job.
 
 - **Start it in the background** (in Claude Code, the shell tool's `run_in_background`): it takes 20 minutes or more, longer than a foreground call may run. `$BH.exit` appears when it ends.
 - **Fill the wait, and look in at least every 4 to 5 minutes.** Do the Spec source, the standards review, Step 4's gates and the merge risk meanwhile. Between those, and once they are done, check on it at least every 4 to 5 minutes: the prompt cache expires after 5 minutes, and a longer pause makes the next turn re-read the whole conversation at full price. When nothing else is left, wait in steps, not in one long call (give the call a timeout above the sleep):
@@ -105,6 +113,7 @@ BH="${TMPDIR:-/tmp}/bughunt-$(basename "$WT")"
   ```
 
   Without `jq`, read the same keys with `python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["result"]); print(d.get("is_error"), d.get("total_cost_usd"))' "$BH.json"`. The cost goes into the reply (Step 6, part 2): this session's `/cost` does not include it.
+- **Check the range before triage.** The PR's files are `git -C "$WT" diff --name-only "$MB" HEAD`. A finding in a file the PR does not change must name the changed line that causes it (a caller broken by a changed signature); without one it is about the base: Dismissed, "outside this PR's range". When most findings are like that, the run reviewed the wrong range: hunt yourself and say so under _Not checked_.
 - **Read both parts of `result`**: a JSON list of findings, then notes on what `/code-review` left off the list. Every listed finding goes to the ledger. A note is a lead for Step 3, not a dismissal: a contract change in an unmerged branch or a bypassed write guard in a note gets checked like a finding, and gets a row if it holds.
 - **When it gives nothing usable**, hunt yourself (below) and say under _Not checked_ which case it was: the exit code in `$BH.exit` is not 0, `$BH.json` is empty or not JSON (then `$BH.err` says why), `is_error` is true, or `result` is empty or says the diff is empty. Report the cost even then, when the JSON has it.
 
@@ -280,6 +289,8 @@ No paste-ready comments and no review summary.
 | Leaving a duplicate for later | The copies drift apart, and the next fix lands in only one of them |
 | Approving without the merge risk | A correct change that is a one-way door ships as if it were cheap to undo |
 | Waiting for the bug hunt in one long sleep | The prompt cache expires after 5 minutes, and the next turn re-reads the whole conversation at full price |
+| Passing the base branch's name to `/code-review` | It can diff against the base's tip and report the base's own commits as the PR's findings |
+| Letting the bug hunt share the gates' worktree or run tests | Its test run overlaps the gates' run and spoils their counts; `--allowedTools` does not stop it, only `--disallowedTools` does |
 | Running `/code-review` from this session or a subagent | It forks from the start directory, sees an empty diff and finds nothing, which reads like a clean branch |
 | Trusting the name `code-review` | A plugin skill with that name runs instead of the bug hunt, and nobody notices the bugs were never looked for |
 | Reviewing without the spec | Well-built code that does the wrong thing gets approved |

@@ -2,6 +2,13 @@
 
 Versions of the `aisoul` plugin, newest first. Semver: major for breaking changes to a skill's name, arguments or output format; minor for new skills or capabilities; patch for fixes and wording.
 
+## 1.9.1 (2026-12-06)
+
+### pr
+- `pr-review`: the bug hunt gets the merge base as a commit (`git merge-base <base> HEAD`), not the base branch's name. With the name, `/code-review` reviewed against the base's tip, and on a PR behind its base it reported four findings that belonged to the base.
+- `pr-review`: the bug hunt runs in a worktree of its own (`$WT-bughunt`) and with `--disallowedTools` for package managers, test runners, build tools and edits. `--allowedTools` only adds to the settings' allow list, so a local `Bash(pnpm test *)` rule let it run the suite next to the gates and spoil their counts.
+- `pr-review`: before triage, findings are checked against the PR's files; one in an unchanged file needs the changed line that causes it, else it is Dismissed as outside the range. Mostly outside means a wrong range and an own hunt.
+
 ## 1.9.0 (2026-11-26)
 
 ### untangle
