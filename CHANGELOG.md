@@ -2,6 +2,14 @@
 
 Versions of the `aisoul` plugin, newest first. Semver: major for breaking changes to a skill's name, arguments or output format; minor for new skills or capabilities; patch for fixes and wording.
 
+## 1.10.0 (2026-12-06)
+
+### ui (new)
+- `ui-design-md`: writes a `DESIGN.md` (Google's format) for a Nuxt UI or Tailwind v4 product from the decisions its sources make: `@theme` tokens, `ui.colors` and `--ui-*` overrides, component defaults in `app.config`, written guidance and a design file's variables. Every candidate goes through a private ledger labeled observed, resolved or inferred; inferred values never reach the YAML. Dark values go in a `## Themes` table, since the format has no theme syntax. Ends with READY, READY WITH GAPS or UNVERIFIED.
+- `ui-audit`: read-only audit of one surface. Traces from the route through components and Nuxt UI's override order (theme, `app.config`, `UTheme`, `ui` and `class` props), keeps a candidate only with a contract, a runtime path and one correction, tries to break each finding, reports at most three, and writes self-contained plans to `design-plans/` for the ones the user picks.
+- `scripts/ui/`: `theme-sources.sh` (where the theme lives, with `file:line`), `drift-candidates.sh` (styling that bypasses the theme, in the traced files only) and `design-md-check.sh`. The last exists because `@google/design.md` 0.4.0 exits 0 on schema warnings and its export silently drops a category it cannot read (a scalar typography scale, for one): the check fails on both.
+- Based on `create-design-md` and `improve-ui` from ibelick/skills (MIT); credits in the plugin README.
+
 ## 1.9.1 (2026-12-06)
 
 ### pr

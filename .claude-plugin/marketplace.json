@@ -1,6 +1,6 @@
 {
   "name": "aisoul",
-  "description": "aisoul skills for Claude Code, any stack: PR descriptions, merge risk, branch review, session retrospectives, and structural audits with refactoring (stack adapters, Nuxt / Vue / TypeScript built in).",
+  "description": "aisoul skills for Claude Code, any stack: PR descriptions, merge risk, branch review, session retrospectives, structural audits with refactoring (stack adapters, Nuxt / Vue / TypeScript built in), plus DESIGN.md and UI audits for Nuxt UI.",
   "owner": {
     "name": "Grygorii Liashenko (aisoul)",
     "url": "https://aisoul.dev"
@@ -9,7 +9,7 @@
     {
       "name": "aisoul",
       "source": "./plugins/aisoul",
-      "description": "Grygorii Liashenko's skill set: untangle (structural audit and PR-sized refactoring, with stack adapters), pr-describe (evidence-first PR descriptions), pr-risk (merge-risk assessment), pr-review (branch review with a verdict) and retro (session retrospectives that turn agent friction into checks, standards and skill fixes).",
+      "description": "Grygorii Liashenko's skill set: untangle (structural audit and PR-sized refactoring, with stack adapters), pr-describe (evidence-first PR descriptions), pr-risk (merge-risk assessment), pr-review (branch review with a verdict), retro (session retrospectives that turn agent friction into checks, standards and skill fixes) and ui (DESIGN.md from a Nuxt UI theme, and UI audits against it).",
       "category": "development",
       "tags": [
         "refactoring",
@@ -26,7 +26,10 @@
         "review",
         "retrospective",
         "agent-environment",
-        "skills"
+        "skills",
+        "design-system",
+        "design-md",
+        "nuxt-ui"
       ]
     }
   ]

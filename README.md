@@ -1,6 +1,6 @@
 # aisoul skills
 
-A Claude Code plugin marketplace with my skills. One plugin, `aisoul`, so every skill is invoked as `/aisoul:<skill>`. All skills work on any stack; `untangle` gets deeper measurements from a stack adapter, with Nuxt / Vue / TypeScript built in.
+A Claude Code plugin marketplace with my skills. One plugin, `aisoul`, so every skill is invoked as `/aisoul:<skill>`. The `pr`, `retro` and `untangle` skills work on any stack (`untangle` gets deeper measurements from a stack adapter, with Nuxt / Vue / TypeScript built in); the `ui` skills are for Nuxt UI and Tailwind v4.
 
 | Skill | Stack | What it does |
 |-------|-------|--------------|
@@ -12,6 +12,8 @@ A Claude Code plugin marketplace with my skills. One plugin, `aisoul`, so every 
 | `/aisoul:retro-audit` | any | Retrospective on agent sessions, writes a decision log of fixes to the agent's environment |
 | `/aisoul:retro-fix` | any | Applies one fix from that log as one small PR, proven against the session's case |
 | `/aisoul:retro-curate` | any | Periodic pruning: unused or overlapping skills, bloat, noisy checks, steering debt |
+| `/aisoul:ui-design-md` | Nuxt UI / Tailwind v4 | Writes a `DESIGN.md` of the decisions the theme and design guidance make, validated with Google's design.md CLI |
+| `/aisoul:ui-audit` | Nuxt UI / Tailwind v4 | Read-only audit of one surface against its design contract: at most three proven findings, plans for another agent |
 
 Details: [plugins/aisoul](plugins/aisoul).
 

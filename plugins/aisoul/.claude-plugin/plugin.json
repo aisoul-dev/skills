@@ -1,7 +1,7 @@
 {
   "name": "aisoul",
-  "version": "1.9.1",
-  "description": "Grygorii Liashenko's skill set: untangle (structural audit and PR-sized refactoring, with stack adapters), pr-describe (evidence-first PR descriptions), pr-risk (merge-risk assessment), pr-review (branch review with a verdict) and retro (session retrospectives that turn agent friction into checks, standards and skill fixes).",
+  "version": "1.10.0",
+  "description": "Grygorii Liashenko's skill set: untangle (structural audit and PR-sized refactoring, with stack adapters), pr-describe (evidence-first PR descriptions), pr-risk (merge-risk assessment), pr-review (branch review with a verdict), retro (session retrospectives that turn agent friction into checks, standards and skill fixes) and ui (DESIGN.md from a Nuxt UI theme, and UI audits against it).",
   "author": {
     "name": "Grygorii Liashenko",
     "url": "https://aisoul.dev"
@@ -25,6 +25,9 @@
     "review",
     "retrospective",
     "agent-environment",
-    "skills"
+    "skills",
+    "design-system",
+    "design-md",
+    "nuxt-ui"
   ]
 }
