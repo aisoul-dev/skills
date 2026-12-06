@@ -37,6 +37,7 @@ jobs:
           bash tests/pr-risk.sh
           bash tests/pr-review.sh
           bash tests/retro.sh
+          bash tests/ui.sh
 
       - name: No em dashes in skills and docs
         run: |

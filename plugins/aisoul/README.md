@@ -2,7 +2,7 @@
 
 Grygorii Liashenko's skill set for Claude Code. Every skill is invoked as `/aisoul:<skill>`.
 
-The `pr` and `retro` skills work on any stack: they take gates from the overlay, CI, the project's own instructions or its build files (`package.json`, `Makefile`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`), and their risk signals know JS/TS, Python, Go, Ruby, Rust, Java and shell. The `untangle` skills work on any stack too: git history and the patch census need no adapter, and a stack adapter adds the dependency graph, dead code and stack examples. Nuxt / Vue / TypeScript has one built in; other stacks run on the core and say which measurements are unverified.
+The `pr` and `retro` skills work on any stack: they take gates from the overlay, CI, the project's own instructions or its build files (`package.json`, `Makefile`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`), and their risk signals know JS/TS, Python, Go, Ruby, Rust, Java and shell. The `untangle` skills work on any stack too: git history and the patch census need no adapter, and a stack adapter adds the dependency graph, dead code and stack examples. Nuxt / Vue / TypeScript has one built in; other stacks run on the core and say which measurements are unverified. The `ui` skills are for Nuxt UI (v3, v4) and other Tailwind v4 projects: they read the theme where Nuxt UI keeps it.
 
 ## Skills
 
@@ -16,6 +16,8 @@ The `pr` and `retro` skills work on any stack: they take gates from the overlay,
 | `/aisoul:retro-audit [session \| --queue \| --last <n>]` | retro | any | Read-only. Reads agent session transcripts, finds the friction (corrections, failed attempts, long searches, costly calls) and writes a decision log of PR-sized fixes to the agent's environment to `docs/retro/`. Changes nothing. |
 | `/aisoul:retro-fix <log path> <fix id>` | retro | any | Applies one fix from a retro log as one branch and one PR, after proving it would have caught the session's case; separate review, log update. |
 | `/aisoul:retro-curate [--days <n>]` | retro | any | Read-only. Periodic pruning of unused or overlapping skills, bloated skills, noisy checks and steering lines a check now covers. Writes a log for `retro-fix`. |
+| `/aisoul:ui-design-md [path \| URL] [--figma <url>]` | ui | Nuxt UI / Tailwind v4 | Writes a `DESIGN.md` from the decisions the theme, design guidance or a design file make: every token labeled observed or resolved, nothing inferred in YAML, dark values in a Themes table. Validated with a check stricter than the design.md CLI; ends with READY, READY WITH GAPS or UNVERIFIED. Changes nothing else. |
+| `/aisoul:ui-audit [route \| page \| flow]` | ui | Nuxt UI / Tailwind v4 | Read-only. Traces one surface from its route through components and Nuxt UI's override order, keeps only findings with a contract, a runtime path and one correction, reports at most three, and writes plans to `design-plans/` for the ones you pick. |
 
 Skills are named `<group>-<action>` so related ones sort together in `/` completion. Heavy workflows run only when you call them (`disable-model-invocation: true`).
 
@@ -168,6 +170,18 @@ Overlay: `skills/retro-audit/overlay-template.md` to `.claude/aisoul/retro-audit
 
 Transcripts hold private code and messages. The skills quote at most one short line per evidence point, never secrets, and a fix aimed at a shared skills repo carries no project specifics.
 
+## ui
+
+`/aisoul:ui-design-md` and `/aisoul:ui-audit` work as a pair: the first writes the contract, the second audits a surface against it. Without a `DESIGN.md`, the audit falls back to the theme's semantic layer and says UNVERIFIED.
+
+### Scripts
+
+| Script | What it does |
+|--------|--------------|
+| `ui/theme-sources.sh [dir]` | stack versions, design docs, CSS entry files, every `@theme` and `--ui-*` variable with its selector (`:root`, `.dark`), palettes with their shade count, the `ui` blocks of `app.config` and `nuxt.config`, `UTheme` wrappers and `:ui` props; exit 1 without Nuxt UI or Tailwind |
+| `ui/drift-candidates.sh <files or dirs>` | candidates in the traced files: raw colors, arbitrary Tailwind values, raw palette shades, `dark:` variants, inline styles, `:ui` props and important utilities; skips the theme files |
+| `ui/design-md-check.sh [DESIGN.md] [format]` | runs `@google/design.md` lint and export and fails on what the CLI lets through: schema warnings (it exits 0 on them) and populated categories missing from the export (it drops them silently); exit 2 when the CLI cannot run |
+
 ## Credits
 
 - **untangle**: inspired by [caldoai/skills `untangle-codebase`](https://github.com/caldoai/skills) (MIT). The taxonomy, metrics, scripts and workflow here are independent. Background reading is listed at the end of the audit skill.
@@ -175,3 +189,4 @@ Transcripts hold private code and messages. The skills quote at most one short l
 - **pr-review**: generalised from the author's own project review skill; every project-specific value moved to the overlay. The Spec check's search order and its three kinds of spec findings come from Matt Pocock's [`code-review`](https://github.com/mattpocock/skills) (MIT), which `pr-review` can also run as its standards review.
 - **pr-risk**: inspired by Warp's [`merge-risk`](https://github.com/warpdotdev/common-skills) (MIT), which credits Matt Pocock's `pr` skill. The idea of rating alignment, impact, verification, rollback cost and error detection comes from there; the wording, the rule-based overall risk, the "Lower it" actions, the self-check mode, the facts script and the overlay are ours.
 - **retro**: the environment-over-memory idea, the categories behind G, S, N, A, T and X, and the mechanical-versus-judgement split come from Matt Pocock's [`retro`](https://github.com/mattpocock/skills) (MIT). The skill patch order, never keeping environment failures or one-off details, and periodic curation come from the learning loop in Nous Research's [Hermes Agent](https://github.com/NousResearch/hermes-agent) (MIT). The routing ladder, evidence rule, proofs, scripts, collector and audit/fix split are ours, the last after `untangle`.
+- **ui**: `ui-design-md` is based on `create-design-md` and `ui-audit` on `improve-ui`, both from [ibelick/skills](https://github.com/ibelick/skills) (MIT, Julien Thibeaut): the evidence pipeline, the three proofs, the falsification pass, the three-finding cap and the plan template come from there. The Nuxt UI mapping and override order, the observed/resolved/inferred labels, the READY / READY WITH GAPS / UNVERIFIED verdict and the shortcuts tables (ideas from [Atharvsinh-codez/skills](https://github.com/Atharvsinh-codez/skills) `design-to-code`, MIT), the scripts and the stricter DESIGN.md check are ours. The format and its CLI are Google's [design.md](https://github.com/google-labs-code/design.md).
